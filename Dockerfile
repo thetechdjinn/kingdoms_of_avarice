@@ -38,6 +38,14 @@ RUN npm prune --omit=dev
 FROM node:26-trixie-slim AS runtime
 WORKDIR /app
 
+# Apply Debian security updates newer than the base image, and remove the bundled
+# npm: the runtime only executes node, and npm's own vendored dependencies
+# otherwise show up as vulnerabilities in image scans.
+RUN apt-get update \
+ && apt-get upgrade -y \
+ && rm -rf /var/lib/apt/lists/* \
+      /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 # PORT and the local DB path. TURSO_PATH points at /data, which is a VOLUME:
 # mount it (compose) for persistence, or leave it unmounted (`docker run`) for an
 # ephemeral instance that is wiped when the container is removed.
