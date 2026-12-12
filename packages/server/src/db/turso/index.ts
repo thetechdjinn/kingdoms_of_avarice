@@ -10,7 +10,7 @@
  * / closePool / testConnection) with a pg-like result shape ({ rows, rowCount })
  * so callers of query()/withTransaction() do not change at cutover (Phase 2.7).
  *
- * VERIFIED against @tursodatabase/database 0.6.1:
+ * VERIFIED against @tursodatabase/database 0.6.1 ($N binding re-verified on 0.8.4):
  *  - pg-style `$N` placeholders are treated as NAMED parameters whose index
  *    comes from first-occurrence order, NOT from N. execOn() therefore binds a
  *    named-args object keyed by number ({'1': v1, ...}) to get true $N

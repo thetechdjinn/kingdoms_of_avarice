@@ -10,7 +10,7 @@
 # Uses the full (non-slim) image so the native @tursodatabase/database module
 # can install/build if a prebuilt binary is unavailable.
 # ---------------------------------------------------------------------------
-FROM node:22-bookworm AS builder
+FROM node:26-trixie AS builder
 WORKDIR /app
 
 # Install dependencies first for better layer caching. Copy every workspace's
@@ -35,7 +35,7 @@ RUN npm prune --omit=dev
 # Stage 2: runtime — slim image with only the compiled output, production
 # dependencies, and the few source files read at runtime.
 # ---------------------------------------------------------------------------
-FROM node:22-bookworm-slim AS runtime
+FROM node:26-trixie-slim AS runtime
 WORKDIR /app
 
 # PORT and the local DB path. TURSO_PATH points at /data, which is a VOLUME:
