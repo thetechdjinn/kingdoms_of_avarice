@@ -120,6 +120,14 @@ Content is not re-imported and your world is preserved. For a major version bump
 
 ---
 
+## Container user
+
+The server runs as the unprivileged `node` user (uid/gid 1000), not root. The entrypoint starts as root only long enough to give that user ownership of the database directory and files, so volumes created by older images and restored backups work without manual steps. With a bind mount (`-v /some/dir:/data`), this means the host directory becomes owned by uid 1000.
+
+To avoid root entirely, start the container with `--user node`. The mounted directory must then already be writable by uid 1000.
+
+---
+
 ## Backups
 
 The entire game state is a single SQLite/libSQL file inside the `koa-data` volume (`/data/data.db`). For a **consistent** backup, stop the container first (a hot copy can miss un-checkpointed WAL data):
@@ -174,24 +182,28 @@ At the proxy, forward the client IP (`X-Forwarded-For`) and allow WebSocket upgr
 
 ```bash
 # Single-arch (matches your machine)
-docker build -t dcbrown73/kingdoms-of-avarice:latest .
+docker build --pull --no-cache -t dcbrown73/kingdoms-of-avarice:latest .
 docker push dcbrown73/kingdoms-of-avarice:latest
 
 # Multi-arch (recommended for Docker Hub — covers amd64 servers and arm64 Macs)
 docker login
-docker buildx build --platform linux/amd64,linux/arm64 \
+docker buildx build --pull --no-cache --platform linux/amd64,linux/arm64 \
   -t dcbrown73/kingdoms-of-avarice:latest \
   -t dcbrown73/kingdoms-of-avarice:v0.2.0 \
   --push .
 ```
 
-> The image uses a Debian (`bookworm`) base on purpose: the native `@tursodatabase/database` engine ships glibc prebuilt binaries for `linux/amd64` and `linux/arm64` but none for musl. **Do not switch the base image to Alpine.**
+> `--pull --no-cache` matters: the Dockerfile installs Debian security updates, and a cached layer would silently skip new ones.
+
+> The image uses a Debian (`trixie`) base on purpose: the native `@tursodatabase/database` engine ships glibc prebuilt binaries for `linux/amd64` and `linux/arm64` but none for musl. **Do not switch the base image to Alpine.**
 
 When pushing versioned releases, push both the version tag and `latest` so `latest` always points at the newest build.
 
 ---
 
 ## Troubleshooting
+
+**`/data/data.db is not writable by uid 1000`.** The container could not take ownership of the volume, usually because it was started with `--user` or the volume is on storage that blocks ownership changes (such as NFS). Run `chown -R 1000:1000` on the mounted directory.
 
 **I can't find the admin password.** It prints only on the **first** boot of a fresh database, early in the logs. Run `docker logs <container> | grep -A5 "no admin configured"`. If the database already existed (persistent volume), no new password is generated — use the one from first boot, or your `BOOTSTRAP_ADMIN_PASSWORD`.
 
