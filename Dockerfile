@@ -10,7 +10,7 @@
 # Uses the full (non-slim) image so the native @tursodatabase/database module
 # can install/build if a prebuilt binary is unavailable.
 # ---------------------------------------------------------------------------
-FROM node:22-bookworm AS builder
+FROM node:26-trixie AS builder
 WORKDIR /app
 
 # Install dependencies first for better layer caching. Copy every workspace's
@@ -35,8 +35,16 @@ RUN npm prune --omit=dev
 # Stage 2: runtime — slim image with only the compiled output, production
 # dependencies, and the few source files read at runtime.
 # ---------------------------------------------------------------------------
-FROM node:22-bookworm-slim AS runtime
+FROM node:26-trixie-slim AS runtime
 WORKDIR /app
+
+# Apply Debian security updates newer than the base image, and remove the bundled
+# npm: the runtime only executes node, and npm's own vendored dependencies
+# otherwise show up as vulnerabilities in image scans.
+RUN apt-get update \
+ && apt-get upgrade -y \
+ && rm -rf /var/lib/apt/lists/* \
+      /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # PORT and the local DB path. TURSO_PATH points at /data, which is a VOLUME:
 # mount it (compose) for persistence, or leave it unmounted (`docker run`) for an
@@ -56,7 +64,8 @@ COPY --from=builder /app/packages/server/dist ./packages/server/dist
 COPY --from=builder /app/packages/server/src/db/turso/schema.sql ./packages/server/src/db/turso/schema.sql
 # Built client (served by the server) and game content (imported on first boot).
 COPY --from=builder /app/packages/client/dist ./packages/client/dist
-COPY --from=builder /app/data ./data
+# Owned by node because the admin "Export Game Data" action writes here.
+COPY --from=builder --chown=node:node /app/data ./data
 COPY --from=builder /app/Documentation ./Documentation
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 
@@ -67,8 +76,17 @@ COPY docker-entrypoint.sh ./docker-entrypoint.sh
 RUN sed -i 's/\r$//' docker-entrypoint.sh \
  && chmod +x docker-entrypoint.sh \
  && touch .env \
- && mkdir -p /data
+ && mkdir -p /data \
+ && chown node:node /data
 
 EXPOSE 3001
 VOLUME ["/data"]
+
+# The start period covers the schema + content import on first boot.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT || 3001}/`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+
+# No USER here on purpose: the entrypoint starts as root only to fix ownership of
+# the data volume, then drops to the unprivileged `node` user before running any
+# application code.
 ENTRYPOINT ["./docker-entrypoint.sh"]

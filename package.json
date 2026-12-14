@@ -1,6 +1,6 @@
 {
   "name": "kingdoms-of-avarice",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "A web-based MUD game inspired by MajorMUD",
   "workspaces": [
@@ -25,9 +25,9 @@
     "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
-    "npm-run-all2": "^8.0.4",
-    "tsx": "^4.22.4",
-    "typescript": "^6.0.2",
-    "vitest": "^4.1.9"
+    "npm-run-all2": "^9.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

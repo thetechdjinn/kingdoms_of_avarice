@@ -14,7 +14,7 @@ import { createServer } from 'http';
 import { WebSocketServer } from 'ws';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { setupAuthRoutes, setDatabaseMode } from './routes/auth.js';
 import { setupRoomRoutes } from './routes/rooms.js';
 import { setupItemRoutes } from './routes/items.js';

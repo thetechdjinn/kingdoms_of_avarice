@@ -12,8 +12,8 @@ A web-based MUD (Multi-User Dungeon) game inspired by the classic MajorMUD.
 
 ### Prerequisites
 
-- Node.js 18+
-- npm 9+
+- Node.js 26 LTS recommended (minimum 22.22.2 or 24.15)
+- npm 10+
 
 The database is a local embedded file (Turso / libSQL). There is no database server, Docker, or separate installation required.
 
