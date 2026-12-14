@@ -9,7 +9,7 @@ There are two ways to run it:
 - **[Demo / ephemeral](#demo--ephemeral-mode)** — pull and run, zero config, everything wiped when the container is removed. For trying it out.
 - **[Persistent game server](#persistent-game-server-mode)** — a real deployment with a data volume, your own admin, and stable logins.
 
-Published image: **`dcbrown73/kingdoms-of-avarice`** (tags: `latest`, and versioned tags like `0.2.2`).
+Published image: **`dcbrown73/kingdoms-of-avarice`** (tags: `latest`, and versioned tags like `0.2.3`).
 
 ---
 
@@ -156,7 +156,7 @@ TRUST_PROXY_TLS=true
 
 - `NODE_ENV=production` enables **Secure cookies** (sent only over HTTPS) and enforces that `JWT_SECRET` is set. Do **not** set it for a plain-HTTP deployment — Secure cookies would prevent login.
 - `TRUST_PROXY=true` makes the server trust the `X-Forwarded-For` header for client-IP detection. **Required behind a proxy** so IP access control (allow/block lists) and logging see the real client IP instead of the proxy's. Without it, the forwarded header is ignored and every request appears to come from the proxy.
-- `TRUST_PROXY_TLS=true` emits the HSTS (`Strict-Transport-Security`) header. Leave it **off** unless a TLS proxy fronts the app — the container serves plain HTTP, and HSTS would tell browsers to force HTTPS against a server that has none.
+- `TRUST_PROXY_TLS=true` emits the HSTS (`Strict-Transport-Security`) header and the `upgrade-insecure-requests` CSP directive. Leave it **off** unless a TLS proxy fronts the app — the container serves plain HTTP, and HSTS would tell browsers to force HTTPS against a server that has none.
 
 At the proxy, forward the client IP (`X-Forwarded-For`) and allow WebSocket upgrades for the `/game` path so real-time gameplay works.
 
@@ -172,7 +172,7 @@ At the proxy, forward the client IP (`X-Forwarded-For`) and allow WebSocket upgr
 | `BOOTSTRAP_ADMIN_PASSWORD` | *(unset)* | First admin's password. If both bootstrap vars are unset, a random `admin` password is printed to the logs instead. |
 | `NODE_ENV` | *(unset)* | Set to `production` **only** behind an HTTPS reverse proxy (enables Secure cookies). Leave unset for plain HTTP. |
 | `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy so `X-Forwarded-For` is trusted for client-IP detection. Required for IP access control and correct logging behind a proxy. |
-| `TRUST_PROXY_TLS` | `false` | Set to `true` only behind a TLS-terminating proxy to emit the HSTS header. Off by default because the container serves plain HTTP. |
+| `TRUST_PROXY_TLS` | `false` | Set to `true` only behind a TLS-terminating proxy to emit the HSTS header and `upgrade-insecure-requests`. Off by default because the container serves plain HTTP. |
 | `PORT` | `3001` | Port the server listens on inside the container. |
 | `EMERGENCY_ACCESS_TOKEN` | *(unset)* | Optional token to bypass IP access rules if you lock yourself out. |
 
@@ -189,7 +189,7 @@ docker push dcbrown73/kingdoms-of-avarice:latest
 docker login
 docker buildx build --pull --no-cache --platform linux/amd64,linux/arm64 \
   -t dcbrown73/kingdoms-of-avarice:latest \
-  -t dcbrown73/kingdoms-of-avarice:0.2.2 \
+  -t dcbrown73/kingdoms-of-avarice:0.2.3 \
   --push .
 ```
 
@@ -208,6 +208,8 @@ When pushing versioned releases, push both the version tag and `latest` so `late
 **I can't find the admin password.** It prints only on the **first** boot of a fresh database, early in the logs. Run `docker logs <container> | grep -A5 "no admin configured"`. If the database already existed (persistent volume), no new password is generated — use the one from first boot, or your `BOOTSTRAP_ADMIN_PASSWORD`.
 
 **Login doesn't work / I get logged out immediately.** You likely set `NODE_ENV=production` while serving over plain HTTP, which makes cookies Secure (HTTPS-only). Remove it, or put the server behind HTTPS.
+
+**The page is unstyled or shows `ERR_SSL_PROTOCOL_ERROR` from another machine.** Versions 0.2.2 and earlier told browsers to load CSS and scripts over HTTPS, which the container does not serve. Update to 0.2.3 or later, leave `TRUST_PROXY_TLS` unset, and browse to `http://` (not `https://`).
 
 **My world reset after a restart.** You ran without a mounted volume (ephemeral mode). Use a `-v koa-data:/data` volume (or docker compose) to persist data.
 
