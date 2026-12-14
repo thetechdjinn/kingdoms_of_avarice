@@ -70,6 +70,10 @@ app.use(helmet({
       connectSrc: ["'self'", "ws:", "wss:"],
       imgSrc: ["'self'", "data:"],
       fontSrc: ["'self'", "data:"],
+      // Helmet adds upgrade-insecure-requests by default. Over plain HTTP it makes
+      // browsers fetch our CSS/JS via https:// and fail on every host except
+      // localhost, so (like HSTS) only send it behind a TLS proxy.
+      upgradeInsecureRequests: process.env.TRUST_PROXY_TLS === 'true' ? [] : null,
     },
   },
   crossOriginEmbedderPolicy: false,

@@ -143,7 +143,7 @@ proxy. Do **not** set `NODE_ENV=production` for a plain-HTTP deployment.
 | `PORT` | `3001` | Port the server listens on inside the container. |
 | `NODE_ENV` | *(unset)* | Set to `production` only behind an HTTPS reverse proxy (enables Secure cookies). |
 | `TRUST_PROXY` | `false` | Set to `true` behind a proxy so `X-Forwarded-For` is trusted for client-IP detection. |
-| `TRUST_PROXY_TLS` | `false` | Set to `true` only behind a TLS proxy to emit the HSTS header. |
+| `TRUST_PROXY_TLS` | `false` | Set to `true` only behind a TLS proxy to emit the HSTS header and `upgrade-insecure-requests`. |
 | `EMERGENCY_ACCESS_TOKEN` | *(unset)* | Optional token to bypass IP access rules if you lock yourself out. |
 
 ---
