@@ -9,7 +9,7 @@ There are two ways to run it:
 - **[Demo / ephemeral](#demo--ephemeral-mode)** — pull and run, zero config, everything wiped when the container is removed. For trying it out.
 - **[Persistent game server](#persistent-game-server-mode)** — a real deployment with a data volume, your own admin, and stable logins.
 
-Published image: **`dcbrown73/kingdoms-of-avarice`** (tags: `latest`, and versioned tags like `v0.2.0`).
+Published image: **`dcbrown73/kingdoms-of-avarice`** (tags: `latest`, and versioned tags like `0.2.2`).
 
 ---
 
@@ -189,7 +189,7 @@ docker push dcbrown73/kingdoms-of-avarice:latest
 docker login
 docker buildx build --pull --no-cache --platform linux/amd64,linux/arm64 \
   -t dcbrown73/kingdoms-of-avarice:latest \
-  -t dcbrown73/kingdoms-of-avarice:v0.2.0 \
+  -t dcbrown73/kingdoms-of-avarice:0.2.2 \
   --push .
 ```
 
