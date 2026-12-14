@@ -11,7 +11,7 @@ Play by opening the container's port in a browser: **http://localhost:3001**
 - **Source:** https://github.com/thetechdjinn/kingdoms_of_avarice
 - **Port:** `3001` (HTTP + WebSocket)
 - **Architectures:** `linux/amd64`, `linux/arm64`
-- **Tags:** `latest` (newest), plus versioned tags such as `0.2.2`
+- **Tags:** `latest` (newest), plus versioned tags such as `0.2.3`
 
 ---
 
