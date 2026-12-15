@@ -3,4 +3,3 @@
 # them to CRLF on checkout, which breaks the shebang (`#!/bin/sh\r`) and produces
 # "exec ./docker-entrypoint.sh: no such file or directory" at container start.
 *.sh text eol=lf
-docker-entrypoint.sh text eol=lf

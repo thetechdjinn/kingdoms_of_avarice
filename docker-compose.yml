@@ -37,13 +37,17 @@ services:
       # Reverse-proxy settings (uncomment when fronted by a proxy):
       #   TRUST_PROXY=true      trust X-Forwarded-For for the real client IP
       #                         (required for IP access control behind a proxy)
-      #   TRUST_PROXY_TLS=true  emit the HSTS header (only when TLS terminates
-      #                         at the proxy; off by default for plain HTTP)
+      #   TRUST_PROXY_TLS=true  emit HSTS and upgrade-insecure-requests (only
+      #                         when TLS terminates at the proxy; off by
+      #                         default because they break plain HTTP)
       # TRUST_PROXY: "true"
       # TRUST_PROXY_TLS: "true"
     volumes:
       - koa-data:/data
     restart: unless-stopped
+    # Blocks any process from regaining privileges after startup drops root.
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   koa-data:

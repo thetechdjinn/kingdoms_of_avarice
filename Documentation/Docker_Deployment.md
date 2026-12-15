@@ -9,7 +9,7 @@ There are two ways to run it:
 - **[Demo / ephemeral](#demo--ephemeral-mode)** — pull and run, zero config, everything wiped when the container is removed. For trying it out.
 - **[Persistent game server](#persistent-game-server-mode)** — a real deployment with a data volume, your own admin, and stable logins.
 
-Published image: **`dcbrown73/kingdoms-of-avarice`** (tags: `latest`, and versioned tags like `0.2.3`).
+Published image: **`dcbrown73/kingdoms-of-avarice`** (tags: `latest`, and versioned tags like `0.2.4`).
 
 ---
 
@@ -62,7 +62,9 @@ docker compose up -d
 docker compose logs -f      # watch startup
 ```
 
-The compose file pulls the published image, maps port 3001, and stores the database in a named volume (`koa-data`) at `/data/data.db` inside the container.
+The compose file pulls the published image, maps port 3001, and stores the database in a named volume (`koa-data`) at `/data/data.db` inside the container. It also sets `no-new-privileges`, which stops any process in the container from regaining root after startup.
+
+From other machines, browse to `http://<server-ip>:3001`. Type `http://` explicitly: the container does not serve HTTPS (see [Running behind HTTPS](#running-behind-https--a-reverse-proxy)).
 
 ### With plain docker run (no compose)
 
@@ -75,6 +77,7 @@ docker run -d --name koa -p 3001:3001 \
   -e BOOTSTRAP_ADMIN_PASSWORD="your-strong-password" \
   -v koa-data:/data \
   --restart unless-stopped \
+  --security-opt no-new-privileges:true \
   dcbrown73/kingdoms-of-avarice:latest
 ```
 
@@ -122,9 +125,11 @@ Content is not re-imported and your world is preserved. For a major version bump
 
 ## Container user
 
-The server runs as the unprivileged `node` user (uid/gid 1000), not root. The entrypoint starts as root only long enough to give that user ownership of the database directory and files, so volumes created by older images and restored backups work without manual steps. With a bind mount (`-v /some/dir:/data`), this means the host directory becomes owned by uid 1000.
+The server runs as an unprivileged user (uid/gid 1000), not root. The entrypoint starts as root only long enough to give that user ownership of the database directory and files, so volumes created by older images and restored backups work without manual steps. With a bind mount (`-v /some/dir:/data`), this means the host directory becomes owned by uid 1000.
 
-To avoid root entirely, start the container with `--user node`. The mounted directory must then already be writable by uid 1000.
+To avoid root entirely, start the container with `--user 1000:1000`. The mounted directory must then already be writable by uid 1000.
+
+The image is built on Google's [distroless](https://github.com/GoogleContainerTools/distroless) Node image, which contains Node and its libraries but no shell or OS tools. `docker exec -it <container> sh` therefore does not work. Use `docker logs` to inspect the server, and the volume (see Backups) to reach the database.
 
 ---
 
@@ -189,13 +194,13 @@ docker push dcbrown73/kingdoms-of-avarice:latest
 docker login
 docker buildx build --pull --no-cache --platform linux/amd64,linux/arm64 \
   -t dcbrown73/kingdoms-of-avarice:latest \
-  -t dcbrown73/kingdoms-of-avarice:0.2.3 \
+  -t dcbrown73/kingdoms-of-avarice:0.2.4 \
   --push .
 ```
 
-> `--pull --no-cache` matters: the Dockerfile installs Debian security updates, and a cached layer would silently skip new ones.
+> `--pull --no-cache` matters: security fixes arrive through updated base images, and a cached build would silently keep the old ones.
 
-> The image uses a Debian (`trixie`) base on purpose: the native `@tursodatabase/database` engine ships glibc prebuilt binaries for `linux/amd64` and `linux/arm64` but none for musl. **Do not switch the base image to Alpine.**
+> The runtime image is distroless Debian 13 (`gcr.io/distroless/nodejs26-debian13`) on purpose: the native `@tursodatabase/database` engine ships glibc prebuilt binaries for `linux/amd64` and `linux/arm64` but none for musl. **Do not switch the base image to Alpine.**
 
 When pushing versioned releases, push both the version tag and `latest` so `latest` always points at the newest build.
 
@@ -203,7 +208,7 @@ When pushing versioned releases, push both the version tag and `latest` so `late
 
 ## Troubleshooting
 
-**`/data/data.db is not writable by uid 1000`.** The container could not take ownership of the volume, usually because it was started with `--user` or the volume is on storage that blocks ownership changes (such as NFS). Run `chown -R 1000:1000` on the mounted directory.
+**`/data/data.db is not writable by uid 1000`.** The container could not take ownership of the volume, usually because it was started with `--user` or the volume is on storage that blocks ownership changes (such as NFS). Run `sudo chown -R 1000:1000` on the mounted directory from the host.
 
 **I can't find the admin password.** It prints only on the **first** boot of a fresh database, early in the logs. Run `docker logs <container> | grep -A5 "no admin configured"`. If the database already existed (persistent volume), no new password is generated — use the one from first boot, or your `BOOTSTRAP_ADMIN_PASSWORD`.
 
