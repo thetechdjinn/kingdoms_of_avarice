@@ -7,11 +7,12 @@ the REST API, and the game WebSocket on a single port, backed by a local embedde
 SQLite/libSQL database file. No external database or services required.
 
 Play by opening the container's port in a browser: **http://localhost:3001**
+(from another machine, `http://<server-ip>:3001`; the container serves plain HTTP)
 
 - **Source:** https://github.com/thetechdjinn/kingdoms_of_avarice
 - **Port:** `3001` (HTTP + WebSocket)
 - **Architectures:** `linux/amd64`, `linux/arm64`
-- **Tags:** `latest` (newest), plus versioned tags such as `0.2.3`
+- **Tags:** `latest` (newest), plus versioned tags such as `0.2.4`
 
 ---
 
@@ -68,6 +69,7 @@ docker run -d --name koa \
   -e JWT_SECRET="a-long-random-secret" \
   -e BOOTSTRAP_ADMIN_USERNAME="admin" \
   -e BOOTSTRAP_ADMIN_PASSWORD="choose-a-strong-password" \
+  --security-opt no-new-privileges:true \
   dcbrown73/kingdoms-of-avarice:latest
 ```
 
@@ -86,6 +88,8 @@ services:
     volumes:
       - koa-data:/data
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   koa-data:
@@ -124,7 +128,7 @@ reverse proxy (nginx, Traefik, Caddy) in production. When you do that, set:
 ```
 NODE_ENV=production      # enables Secure cookies (breaks login over plain HTTP, so only set behind HTTPS)
 TRUST_PROXY=true         # trust X-Forwarded-For for the real client IP (needed for IP access control)
-TRUST_PROXY_TLS=true     # emit the HSTS header (only when TLS terminates at the proxy)
+TRUST_PROXY_TLS=true     # emit HSTS + upgrade-insecure-requests (only when TLS terminates at the proxy)
 ```
 
 Forward the client IP and allow WebSocket upgrades for the `/game` path at the
@@ -150,7 +154,12 @@ proxy. Do **not** set `NODE_ENV=production` for a plain-HTTP deployment.
 
 ## Notes
 
-- The image uses a Debian (`bookworm`) base because the native database engine
-  ships prebuilt binaries for glibc (amd64/arm64) but not musl. It is not
-  Alpine-based by design.
+- The image is built on Google's distroless Node image (Debian 13): Node and its
+  libraries only, with no shell or OS tools. It is not Alpine-based by design:
+  the native database engine ships glibc binaries (amd64/arm64) but not musl.
+- The server runs as uid/gid 1000, not root. Existing volumes owned by root are
+  handed over automatically on startup. A bind-mounted host directory becomes
+  owned by uid 1000.
+- There is no shell in the image, so `docker exec -it <container> sh` does not
+  work. Use `docker logs` to inspect the server.
 - One container is all you need: it serves the client, API, and WebSocket together.

@@ -8,8 +8,8 @@ This guide covers setting up the project **from source** for local development.
 
 ## Prerequisites
 
-- **Node.js** 18 or higher
-- **npm** 9 or higher
+- **Node.js** 26 LTS recommended (minimum 22.22.2 or 24.15)
+- **npm** 10 or higher
 
 The database is a local embedded file (Turso / libSQL). There is no database server to install or run.
 
